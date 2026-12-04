@@ -28,7 +28,7 @@ const cats=["Carnes","Comida","Bebidas","Hielo","Desechables","Carbón y cocina"
 const roleLabel=p=>p.role==="organizer"?"Organizador":p.kind==="guest"?"Invitado de cortesía":p.kind==="sponsored"?"Invitado de "+name(p.sponsor):"Participante";
 const statLabel=p=>({confirmed:"Confirmado",pending:"Pendiente",cancelled:"Cancelado"}[p.status]||"");
 const modeLabel=p=>({pending:"Por repartir",gift:"Aporte voluntario",shared:"Compartido"}[p.mode]||"");
-const button=(text,action,extra="",cls="btn")=>'<button class="'+cls+'" data-action="'+action+'" '+extra+'>'+E(text)+'</button>';
+const button=(text,action,extra="",cls="btn")=>'<button type="button" class="'+cls+'" data-action="'+action+'" '+extra+'>'+E(text)+'</button>';
 const field=(label,control)=>'<label class="field"><span>'+E(label)+'</span>'+control+'</label>';
 const input=(n,v="",placeholder="",type="text",extra="")=>'<input name="'+n+'" type="'+type+'" value="'+A(v)+'" placeholder="'+A(placeholder)+'" '+extra+'>';
 const select=(n,opts)=>'<select name="'+n+'">'+opts+'</select>';
@@ -164,7 +164,7 @@ function joinForm(){
 }
 async function adminSetup(){
  const k=randomKey(),buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k)),hash=Array.from(new Uint8Array(buf),v=>v.toString(16).padStart(2,"0")).join("");
- modal("Activar administrador",'<p>Solo el propietario del proyecto Supabase puede activar una cuenta administrativa.</p><div class="notice">Primera activación: guarda la clave personal. Luego registra su huella en la tabla privada <code>parche_private.accounts</code> desde el panel del proyecto.</div>'+field("Nombre administrativo",input("name","Administrador","","text",'required maxlength="80"'))+'<div class="secret">'+E(hash)+'</div>'+button("Copiar huella","copy-hash",'data-hash="'+hash+'"',"btn full")+button("Copiar clave privada","copy-setup-key","","btn full")+'<a class="btn full" href="https://supabase.com/dashboard/project/inkzygpshfcgkgnvqvdk/editor" target="_blank" rel="noopener">Abrir Supabase</a><p class="hint">Crea una fila con esta huella en <b>key_hash</b>, tu nombre en <b>name</b> e <b>is_admin = true</b>. Deja id y fecha con sus valores predeterminados.</p>',"Ya activé mi cuenta","setup-login",{setupKey:k});
+ modal("Activar administrador",'<p>Solo el propietario del proyecto Supabase puede activar una cuenta administrativa.</p><div class="notice">Primera activación: guarda la clave personal. Luego registra su huella en la tabla privada <code>parche_private.accounts</code> desde el panel del proyecto.</div>'+'<div class="secret">'+E(hash)+'</div>'+button("1. Copiar y guardar mi clave","copy-setup-key","","btn full")+button("2. Copiar instrucción de activación","copy-setup-sql",'data-hash="'+hash+'"',"btn full")+'<a class="btn full" href="https://supabase.com/dashboard/project/inkzygpshfcgkgnvqvdk/sql/new" target="_blank" rel="noopener">3. Abrir SQL Editor en Supabase</a><p class="hint">Pega y ejecuta la instrucción copiada con Run. Después regresa a esta pantalla y pulsa el botón inferior. No compartas la clave privada con nadie.</p>',"Ya activé mi cuenta","setup-login",{setupKey:k});
 }
 function manage(){
  if(!state?.manager){toast("Solo el organizador",true);return}
@@ -244,6 +244,7 @@ document.addEventListener("click",async e=>{
  if(a==="copy-key")return copy(key);
  if(a==="copy-hash")return copy(b.dataset.hash);
  if(a==="copy-setup-key")return copy(dlg.dataset.setupKey);
+ if(a==="copy-setup-sql"){const hash=b.dataset.hash;if(!/^[a-f0-9]{64}$/.test(hash))throw Error("Huella inválida");return copy("insert into parche_private.accounts (key_hash, name, is_admin) values ('"+hash+"', 'Administrador', true);");}
  if(a==="copy-claim")return copy(claimLink);
  if(a==="logout"){if(confirm("¿Cerrar sesión? Guarda tu clave antes de continuar.")){saveKey("");profile=null;state=null;list=[];closeModal();render()}return}
  if(a==="manage")return manage();
